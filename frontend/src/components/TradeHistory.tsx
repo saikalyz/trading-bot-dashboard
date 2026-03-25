@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import axios from 'axios'
 import { Trade } from '../hooks/useWebSocket'
 
-const API = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+const API = import.meta.env.VITE_API_URL || ''  // empty = same origin
 
 interface Props {
   latestTrade: Trade | null

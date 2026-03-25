@@ -7,12 +7,15 @@ Start the server via: python api/run.py
 """
 import asyncio
 import json
+import os
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import AsyncGenerator
 
 from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from config.logging_config import get_logger, setup_logging
@@ -70,16 +73,16 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://127.0.0.1:3000",
-    ],
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Serve React frontend static files (built with npm run build)
+_FRONTEND_DIST = os.path.join(os.path.dirname(__file__), "..", "frontend", "dist")
+if os.path.isdir(_FRONTEND_DIST):
+    app.mount("/assets", StaticFiles(directory=os.path.join(_FRONTEND_DIST, "assets")), name="assets")
 
 # ---- WebSocket connection manager ----
 
@@ -274,3 +277,14 @@ async def websocket_live(ws: WebSocket):
     except Exception as exc:
         manager.disconnect(ws)
         logger.error("WebSocket error: %s", exc)
+
+
+# ---- SPA fallback — serve React index.html for all non-API routes ----
+
+@app.get("/{full_path:path}", include_in_schema=False)
+async def spa_fallback(full_path: str):
+    """Serve React index.html for all frontend routes (SPA catch-all)."""
+    index = os.path.join(_FRONTEND_DIST, "index.html")
+    if os.path.isfile(index):
+        return FileResponse(index)
+    return {"error": "Frontend not built. Run: cd frontend && npm run build"}

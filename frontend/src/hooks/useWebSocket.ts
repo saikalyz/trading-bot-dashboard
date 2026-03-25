@@ -1,6 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 
-const WS_URL = import.meta.env.VITE_WS_URL || 'ws://localhost:8000/ws/live'
+// Auto-detect: use same host as page, swap http→ws protocol
+const _base = import.meta.env.VITE_WS_URL ||
+  (typeof window !== 'undefined'
+    ? `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}/ws/live`
+    : 'ws://localhost:3000/ws/live')
+const WS_URL = _base
 
 export interface BotState {
   // bot
